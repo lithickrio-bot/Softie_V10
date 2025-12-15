@@ -1,0 +1,155 @@
+@model SessionDetailViewModel
+
+@{
+    ViewData["Title"] = "Session details";
+}
+
+<div class="mb-3">
+    <a asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to patient
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Session: @Model.Session.Date.ToString("yyyy-MM-dd")</h2>
+        <p class="text-muted mb-0">
+            Patient: @Model.DisplayName
+            <span class="mx-1">&middot;</span>
+            File: <code>@Model.Session.FileName</code>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Reports" asp-action="SessionReport" asp-route-id="@Model.PatientId" asp-route-file="@Model.Session.FileName" target="_blank" class="btn btn-outline-secondary btn-sm">
+            Export PDF
+        </a>
+        <button type="button" class="btn btn-primary btn-sm">
+            Add clinical note
+        </button>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Peak pressure</div>
+                <div class="h4 fw-bold">@Model.Session.PeakPressure</div>
+                <div class="small text-muted">Highest value recorded in this session.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Average pressure</div>
+                <div class="h4 fw-bold">@Model.Session.AveragePressure</div>
+                <div class="small text-muted">Average across all active sensor pixels.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Contact area</div>
+                <div class="h4 fw-bold">@Model.Session.ContactAreaPercent.ToString("0.0")%</div>
+                <div class="small text-muted">Pixels above the contact threshold.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">High-pressure frames</div>
+                <div class="h4 fw-bold">@Model.Session.HighPressureFrames</div>
+                <div class="small text-muted">Frames above the high-risk threshold.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="card-title mb-3">High vs normal frames</h5>
+                <canvas id="framesPie" height="200"></canvas>
+                <p class="small text-muted mt-3 mb-0">
+                    This chart shows how many frames were marked as high risk compared to the
+                    remaining frames in the session.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Pressure summary</h5>
+                <canvas id="pressureBar" height="200"></canvas>
+                <p class="small text-muted mt-3 mb-0">
+                    This simple bar chart compares peak pressure with the average pressure
+                    for the entire session.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const totalFrames = @Model.Session.TotalFrames;
+            const highFrames = @Model.Session.HighPressureFrames;
+            const normalFrames = Math.max(totalFrames - highFrames, 0);
+
+            const framesCtx = document.getElementById('framesPie');
+            if (framesCtx) {
+                new Chart(framesCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['High-pressure frames', 'Other frames'],
+                        datasets: [{
+                            data: [highFrames, normalFrames],
+                            backgroundColor: [
+                                '#dc3545', // Red
+                                '#e9ecef'  // Light Grey
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            }
+
+            const pressureCtx = document.getElementById('pressureBar');
+            if (pressureCtx) {
+                new Chart(pressureCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Peak', 'Average'],
+                        datasets: [{
+                            data: [@Model.Session.PeakPressure, @Model.Session.AveragePressure],
+                            backgroundColor: [
+                                '#0d6efd', // Blue
+                                '#0dcaf0'  // Cyan
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

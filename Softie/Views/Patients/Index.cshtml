@@ -1,0 +1,93 @@
+@model IReadOnlyList<Softie.Models.Patient>
+
+@{
+    ViewData["Title"] = "Patients";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Patients</h2>
+        <p class="text-muted mb-0">Clinician-managed patient list (@Model.Count() total) with hospital-style details and linked sensor sessions.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" class="btn btn-primary">
+            Add patient
+        </a>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+            Back to dashboard
+        </a>
+    </div>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        No patients found yet. Use the <strong>Add patient</strong> button to register a new patient,
+        or drop CSV files into the <code>Data/GTLB-Data</code> folder to auto-detect patients.
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var p in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="card-title mb-0">@p.DisplayName</h5>
+                                <div class="small text-muted">
+                                    ID: @(string.IsNullOrWhiteSpace(p.HospitalNumber) ? p.Id : p.HospitalNumber)
+                                </div>
+                            </div>
+                            <span class="badge bg-light text-dark border">
+                                Ward @(!string.IsNullOrWhiteSpace(p.Ward) ? p.Ward : "-"),
+                                Bed @(!string.IsNullOrWhiteSpace(p.BedNumber) ? p.BedNumber : "-")
+                            </span>
+                        </div>
+
+                        <dl class="row small mb-2">
+                            <dt class="col-5 text-muted">Date of birth</dt>
+                            <dd class="col-7">
+                                @(p.DateOfBirth.HasValue ? p.DateOfBirth.Value.ToString("dd MMM yyyy") : "-")
+                            </dd>
+
+                            <dt class="col-5 text-muted">Admitted</dt>
+                            <dd class="col-7">
+                                @(p.AdmissionDateTime.HasValue ? p.AdmissionDateTime.Value.ToString("dd MMM yyyy HH:mm") : "-")
+                            </dd>
+
+                            <dt class="col-5 text-muted">Next review</dt>
+                            <dd class="col-7">
+                                @(p.NextReviewDateTime.HasValue ? p.NextReviewDateTime.Value.ToString("dd MMM yyyy HH:mm") : "-")
+                            </dd>
+                        </dl>
+
+                        @if (!string.IsNullOrWhiteSpace(p.Notes))
+                        {
+                            <p class="small text-muted mb-2 flex-grow-1">
+                                @p.Notes
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="small text-muted mb-2 flex-grow-1">
+                                No clinical notes recorded yet.
+                            </p>
+                        }
+
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-primary">
+                                View sessions
+                            </a>
+                            <a asp-action="Sessions" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary">
+                                Timeline view
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

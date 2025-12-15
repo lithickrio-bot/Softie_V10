@@ -1,0 +1,72 @@
+@model Softie.Models.CreatePatientViewModel
+
+@{
+    ViewData["Title"] = "Add Patient";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h2 class="mb-4">Add new patient</h2>
+                
+                <form asp-action="Create" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="HospitalNumber" class="form-label"></label>
+                            <input asp-for="HospitalNumber" class="form-control" />
+                            <span asp-validation-for="HospitalNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DisplayName" class="form-label"></label>
+                            <input asp-for="DisplayName" class="form-control" />
+                            <span asp-validation-for="DisplayName" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DateOfBirth" class="form-label"></label>
+                            <input asp-for="DateOfBirth" class="form-control" />
+                            <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AdmissionDateTime" class="form-label"></label>
+                            <input asp-for="AdmissionDateTime" class="form-control" />
+                            <span asp-validation-for="AdmissionDateTime" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Ward" class="form-label"></label>
+                            <input asp-for="Ward" class="form-control" />
+                            <span asp-validation-for="Ward" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BedNumber" class="form-label"></label>
+                            <input asp-for="BedNumber" class="form-control" />
+                            <span asp-validation-for="BedNumber" class="text-danger"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Notes" class="form-label"></label>
+                            <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Notes" class="text-danger"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="SensorFile" class="form-label"></label>
+                            <input asp-for="SensorFile" class="form-control" accept=".csv" />
+                            <div class="form-text">Optional: Upload a sensor CSV file to immediately import session data.</div>
+                            <span asp-validation-for="SensorFile" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save Patient</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

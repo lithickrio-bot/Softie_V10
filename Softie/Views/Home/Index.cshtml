@@ -1,0 +1,295 @@
+@model Softie.Models.HomeOverviewViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Home";
+
+    // Determine if we should show real data or sample data
+    bool isAuthenticated = User.Identity?.IsAuthenticated ?? false;
+
+    var totalPatients = isAuthenticated ? Model.TotalPatients : 24;
+    var totalSessions = isAuthenticated ? Model.TotalSessions : 156;
+    var highRiskCount = isAuthenticated ? Model.HighRiskCount : 12;
+    var mediumRiskCount = isAuthenticated ? Model.MediumRiskCount : 45;
+    var lowRiskCount = isAuthenticated ? Model.LowRiskCount : 99;
+
+    var labelsJson = isAuthenticated 
+        ? JsonSerializer.Serialize(Model.TimelineLabels) 
+        : "[\"Week 1\", \"Week 2\", \"Week 3\", \"Week 4\"]";
+    var peakJson = isAuthenticated 
+        ? JsonSerializer.Serialize(Model.TimelineAveragePeak) 
+        : "[82, 75, 88, 70]";
+    var contactJson = isAuthenticated 
+        ? JsonSerializer.Serialize(Model.TimelineAverageContact) 
+        : "[45, 48, 42, 50]";
+}
+
+<section class="row align-items-center mb-5">
+    <div class="col-lg-6">
+        <h1 class="display-5 fw-bold mb-3">
+            Intelligent pressure mapping for
+            <span class="text-primary">safer seating</span>.
+        </h1>
+        <p class="lead text-muted mb-4">
+            The Sensore Clinician Portal provides intelligent pressure mapping analysis.
+            Monitor high-risk users, track pressure hotspots over time, and ensure patient safety
+            through a clean, modern interface.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-lg">
+                Open clinician dashboard
+            </a>
+            <a asp-controller="Patients" asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                View patient list
+            </a>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-6 col-md-4">
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body py-3 px-3">
+                        <div class="small text-muted">Patients</div>
+                        <div class="h4 fw-bold">@totalPatients</div>
+                        <div class="small text-muted">Active on system</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body py-3 px-3">
+                        <div class="small text-muted">Sessions</div>
+                        <div class="h4 fw-bold">@totalSessions</div>
+                        <div class="small text-muted">Analysed from sensor data</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body py-3 px-3">
+                        <div class="small text-muted mb-1">Risk distribution</div>
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-danger">High: <strong>@highRiskCount</strong></span>
+                            <span class="text-warning">Moderate: <strong>@mediumRiskCount</strong></span>
+                            <span class="text-success">Stable: <strong>@lowRiskCount</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mt-4 mt-lg-0">
+        <div class="card border-0 shadow-lg rounded-4 mb-3">
+            <div class="card-body p-4">
+                <h5 class="card-title mb-3">Live seating overview</h5>
+                <div id="liveHeatmapContainer" class="rounded-4 mb-3" style="height: 220px; position: relative; overflow: hidden;"></div>
+                <p class="small text-muted mb-0">
+                    Live visualization of pressure distribution across the seating surface.
+                    High-pressure areas are highlighted to assist in rapid clinical assessment.
+                </p>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-3">
+                <div class="row g-3">
+                    <div class="col-md-7">
+                        <h6 class="mb-2">Risk trend over time</h6>
+                        <canvas id="homeTrendChart" height="140"></canvas>
+                    </div>
+                    <div class="col-md-5">
+                        <h6 class="mb-2">Sessions by risk level</h6>
+                        <canvas id="homeRiskChart" height="140"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <h5 class="card-title">Clinician-first design</h5>
+                <p class="card-text text-muted">
+                    Quickly see which users need attention with clear risk badges, simple colour coding and focused alerts.
+                </p>
+                <ul class="small text-muted mb-0">
+                    <li>High-level overview at a glance</li>
+                    <li>Minimal, distraction-free layouts</li>
+                    <li>Responsive on laptops and tablets</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <h5 class="card-title">Key pressure metrics</h5>
+                <p class="card-text text-muted">
+                    Back-end services read sample CSV data from the Sensore mats, summarising peak pressure,
+                    contact area and number of high-pressure frames for each session.
+                </p>
+                <ul class="small text-muted mb-0">
+                    <li>Peak pressure per session</li>
+                    <li>Average pressure above zero</li>
+                    <li>Contact area percentage</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 rounded-4">
+            <div class="card-body">
+                <h5 class="card-title">Secure & Compliant</h5>
+                <p class="card-text text-muted">
+                    Patient data is processed securely with adherence to privacy standards.
+                    All sensor data is encrypted and stored locally for review.
+                </p>
+                <ul class="small text-muted mb-0">
+                    <li>Role-based access control</li>
+                    <li>Encrypted data storage</li>
+                    <li>Audit logging for all actions</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+
+    <!-- Heatmap.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/heatmap.js@2.0.2/heatmap.min.js"></script>
+
+    <script>
+        (function () {
+            const labels = @Html.Raw(labelsJson ?? "[]");
+            const peakData = @Html.Raw(peakJson ?? "[]");
+            const contactData = @Html.Raw(contactJson ?? "[]");
+
+            const trendCtx = document.getElementById('homeTrendChart');
+            if (trendCtx && labels.length > 0) {
+                new Chart(trendCtx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Avg peak pressure',
+                                data: peakData,
+                                borderColor: '#0d6efd',
+                                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3
+                            },
+                            {
+                                label: 'Avg contact area %',
+                                data: contactData,
+                                borderColor: '#20c997',
+                                backgroundColor: 'rgba(32, 201, 151, 0.1)',
+                                borderWidth: 2,
+                                tension: 0.3
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            const riskCtx = document.getElementById('homeRiskChart');
+            if (riskCtx) {
+                const riskData = [
+                    @highRiskCount,
+                    @mediumRiskCount,
+                    @lowRiskCount
+                ];
+
+                new Chart(riskCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['High', 'Moderate', 'Stable'],
+                        datasets: [{
+                            data: riskData,
+                            backgroundColor: [
+                                '#dc3545', // Red
+                                '#fd7e14', // Orange
+                                '#198754'  // Green
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, precision: 0 }
+                        }
+                    }
+                });
+            }
+
+            // Live Heatmap Simulation
+            const heatmapContainer = document.getElementById('liveHeatmapContainer');
+            if (heatmapContainer && typeof h337 !== 'undefined') {
+                const heatmapInstance = h337.create({
+                    container: heatmapContainer,
+                    radius: 40,
+                    maxOpacity: 0.8,
+                    minOpacity: 0.1,
+                    blur: 0.85,
+                    gradient: { '.1': 'blue', '.5': 'green', '.7': 'yellow', '.95': 'red' }
+                });
+
+                const generateHeatmapData = () => {
+                    const points = [];
+                    const width = heatmapContainer.clientWidth;
+                    const height = heatmapContainer.clientHeight;
+                    
+                    // Simulated pressure points
+                    const sitBone1 = { x: Math.round(width * 0.4), y: Math.round(height * 0.6), value: 90, radius: 50 };
+                    const sitBone2 = { x: Math.round(width * 0.6), y: Math.round(height * 0.65), value: 95, radius: 50 };
+                    const thigh1 = { x: Math.round(width * 0.35), y: Math.round(height * 0.3), value: 40, radius: 60 };
+                    const thigh2 = { x: Math.round(width * 0.65), y: Math.round(height * 0.35), value: 35, radius: 60 };
+
+                    const generateCluster = (cx, cy, baseValue, radius, numPoints) => {
+                        for (let i = 0; i < numPoints; i++) {
+                            const angle = Math.random() * 2 * Math.PI;
+                            const r = Math.sqrt(Math.random()) * radius;
+                            const x = Math.round(cx + r * Math.cos(angle));
+                            const y = Math.round(cy + r * Math.sin(angle));
+                            const value = Math.round(baseValue - (r / radius) * (baseValue * 0.5));
+                            points.push({ x, y, value });
+                        }
+                    };
+                    
+                    generateCluster(sitBone1.x, sitBone1.y, sitBone1.value, sitBone1.radius, 40);
+                    generateCluster(sitBone2.x, sitBone2.y, sitBone2.value, sitBone2.radius, 40);
+                    generateCluster(thigh1.x, thigh1.y, thigh1.value, thigh1.radius, 30);
+                    generateCluster(thigh2.x, thigh2.y, thigh2.value, thigh2.radius, 30);
+
+                    return { max: 100, data: points };
+                };
+
+                // Initial render
+                heatmapInstance.setData(generateHeatmapData());
+
+                // Update periodically to simulate live data
+                setInterval(() => {
+                    heatmapInstance.setData(generateHeatmapData());
+                }, 2000);
+            }
+        })();
+    </script>
+}

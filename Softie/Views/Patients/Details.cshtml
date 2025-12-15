@@ -1,0 +1,135 @@
+@model PatientSessionsViewModel
+
+@{
+    ViewData["Title"] = "Patient sessions";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">&larr; Back to patients</a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">@Model.DisplayName</h2>
+        <p class="text-muted mb-0">
+            Patient ID: <code>@Model.PatientId</code>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#addNoteModal">
+            Add note
+        </button>
+        <a asp-controller="Reports" asp-action="DownloadPatientReport" asp-route-patientId="@Model.PatientId" class="btn btn-primary">
+            Download report
+        </a>
+    </div>
+</div>
+
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Total sessions</div>
+                <div class="h4 fw-bold">@Model.TotalSessions</div>
+                <div class="small text-muted">From all CSV files for this patient.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Average peak pressure</div>
+                <div class="h4 fw-bold">@Model.AveragePeakPressure</div>
+                <div class="small text-muted">Across all sessions.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Maximum peak pressure</div>
+                <div class="h4 fw-bold">@Model.MaxPeakPressure</div>
+                <div class="small text-muted">Highest value seen in the dataset.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Total high-pressure frames</div>
+                <div class="h4 fw-bold">@Model.TotalHighPressureFrames</div>
+                <div class="small text-muted">Frames above the high-risk threshold.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    @if (!Model.Sessions.Any())
+{
+    <p class="text-muted">
+        No sessions found for this patient in the sample data.
+    </p>
+}
+else
+{
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body">
+            <h5 class="card-title mb-3">Session history</h5>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>File</th>
+                            <th>Frames</th>
+                            <th>Peak</th>
+                            <th>Avg pressure</th>
+                            <th>Contact area</th>
+                            <th>High-pressure frames</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var s in Model.Sessions)
+                    {
+                        <tr>
+                            <td>@s.Date.ToString("yyyy-MM-dd")</td>
+                            <td class="small text-muted">@s.FileName</td>
+                            <td>@s.TotalFrames</td>
+                            <td>@s.PeakPressure</td>
+                            <td>@s.AveragePressure</td>
+                            <td>@s.ContactAreaPercent.ToString("0.0")%</td>
+                            <td>@s.HighPressureFrames</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Add Note Modal -->
+<div class="modal fade" id="addNoteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="AddNote" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Clinical Note</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="patientId" value="@Model.PatientId" />
+                    <div class="mb-3">
+                        <label for="noteText" class="form-label">Note</label>
+                        <textarea class="form-control" id="noteText" name="note" rows="4" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Note</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

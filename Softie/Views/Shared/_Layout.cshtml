@@ -1,0 +1,176 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<IdentityUser> SignInManager
+@inject UserManager<IdentityUser> UserManager
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - @(User.IsInRole("Admin") ? "Sensore Admin Dashboard" : "Sensore Clinician Portal")</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header class="shadow-sm">
+        <nav class="navbar navbar-expand-lg bg-body-tertiary">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand fw-bold text-primary" asp-controller="Home" asp-action="Index">
+                    Sensore
+                    <span class="text-body-secondary">@(User.IsInRole("Admin") ? "ADMIN" : "Clinician")</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            @if (User.IsInRole("Admin") || User.IsInRole("Clinician"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Patients" asp-action="Index">Patients</a>
+                                </li>
+                            }
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a>
+                                </li>
+                            }
+                        }
+                        @if (!User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Home" asp-action="About">About</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Home" asp-action="Contact">
+                                    Contact
+                                </a>
+                            </li>
+                        }
+
+                        @if (SignInManager.IsSignedIn(User))
+                        {
+                            <li class="nav-item dropdown ms-lg-3">
+                                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <span class="me-2 bi bi-person-circle"></span>
+                                    <span class="small">
+                                        @UserManager.GetUserName(User)
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <span class="badge bg-danger ms-1" style="font-size: 0.65em;">Admin</span>
+                                        }
+                                        else if (User.IsInRole("Clinician"))
+                                        {
+                                            <span class="badge bg-info ms-1" style="font-size: 0.65em;">Clinician</span>
+                                        }
+                                        else if (User.IsInRole("Patient"))
+                                        {
+                                            <span class="badge bg-success ms-1" style="font-size: 0.65em;">Patient</span>
+                                        }
+                                    </span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <form asp-controller="Account" asp-action="Logout" method="post" class="px-3 py-1">
+                                            <button type="submit" class="btn btn-link dropdown-item px-0">Sign out</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item ms-lg-3">
+                                <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Login">
+                                    Sign in
+                                </a>
+                            </li>
+                            <li class="nav-item ms-lg-2">
+                                <a class="btn btn-primary" asp-controller="Account" asp-action="Register">
+                                    Register
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="py-4 flex-grow-1">
+        <div class="container">
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer class="border-top py-3 mt-4 bg-body-tertiary">
+        <div class="container-fluid px-4 d-flex justify-content-between align-items-center small text-muted">
+            <span>&copy; @DateTime.Now.Year Sensore / Graphene Trace</span>
+            <span>All rights reserved.</span>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script src="~/js/site.js"></script>
+    <script>
+        document.getElementById('theme-toggle').addEventListener('click', function () {
+            var html = document.documentElement;
+            var icon = this.querySelector('.theme-toggle-icon');
+            if (html.getAttribute('data-bs-theme') === 'dark') {
+                html.setAttribute('data-bs-theme', 'light');
+                icon.textContent = '🌙';
+            } else {
+                html.setAttribute('data-bs-theme', 'dark');
+                icon.textContent = '☀️';
+            }
+        });
+    </script>
+    @RenderSection("Scripts", required: false)
+
+<div id="chatbot-root">
+    <button id="chatbot-toggle" class="chatbot-toggle" type="button">
+        <span class="chatbot-toggle-icon">💬</span>
+        <span class="chatbot-toggle-label">Chat</span>
+    </button>
+
+    <div id="chatbot-window" class="chatbot-window shadow">
+        <div class="chatbot-header">
+            <div>
+                <div class="chatbot-title">Sensore assistant</div>
+                <div class="chatbot-subtitle">Simple FAQ chatbot for clinicians</div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" aria-label="Close" id="chatbot-close"></button>
+        </div>
+        <div class="chatbot-body">
+            <div class="chatbot-messages" id="chatbot-messages">
+                <div class="chatbot-message chatbot-message-bot">
+                    <div class="chatbot-message-text">
+                        Hi! I&#39;m your Sensore assistant. You can ask things like:
+                        <ul>
+                            <li>&quot;What is peak pressure?&quot;</li>
+                            <li>&quot;How is contact area calculated?&quot;</li>
+                            <li>&quot;What do the risk levels mean?&quot;</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <form class="chatbot-input-row" id="chatbot-form">
+                <input type="text" id="chatbot-input" class="form-control" placeholder="Ask a question about the dashboard..." autocomplete="off" />
+                <button type="submit" class="btn btn-primary chatbot-send-btn">Send</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

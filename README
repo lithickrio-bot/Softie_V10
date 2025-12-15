@@ -1,0 +1,30 @@
+<!-- Here are the steps to run it from the source code, which is the most common method for testing or development.
+
+Prerequisites on the New Device
+Install the .NET SDK:
+Download and install the .NET SDK (likely .NET 6, 7, or 8 based on the code style) from the official Microsoft website.
+You can verify the installation by opening a terminal (Command Prompt or PowerShell) and typing dotnet --version.
+Step 1: Transfer the Project Files
+Copy the entire project folder (Softie_V10 or the inner Softie folder containing the .csproj file) to the new device.
+
+Important Note regarding Data: Based on your Patients/Index.cshtml file, the application looks for CSV files in a specific folder:
+
+Data/GTLB-Data
+
+Make sure you copy the Data folder along with the source code, or create the directory structure Data/GTLB-Data inside the project root on the new device so the application can detect patient data.
+
+Step 2: Run the Application
+Open a terminal (Command Prompt, PowerShell, or Terminal on Mac/Linux).
+Navigate to the project folder where the .csproj file is located.
+bash
+cd path/to/Softie
+Run the following command to restore dependencies and start the server:
+bash
+dotnet run
+Step 3: Access the Site
+Local Access: Once the application starts, the terminal will show the listening URL (usually http://localhost:5000 or https://localhost:5001). Open this URL in the browser on that device.
+Network Access (Optional): If you want to run the site on this device but view it from another device (e.g., a phone or laptop on the same Wi-Fi), run the command with a specific URL binding:
+bash
+dotnet run --urls "http://0.0.0.0:5000"
+Then, find the device's IP address (e.g., 192.168.1.15) and access http://192.168.1.15:5000 from the other device.
+Note: You may need to allow port 5000 through the firewall on the host device. -->

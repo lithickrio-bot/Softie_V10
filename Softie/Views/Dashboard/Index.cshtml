@@ -1,0 +1,250 @@
+@model DashboardViewModel
+@using System.Text.Json
+@using System.Linq
+
+@{
+    ViewData["Title"] = "Clinician dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Clinician dashboard</h2>
+        <p class="text-muted mb-0">Overview of pressure sessions and key risk metrics.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Patients" asp-action="Index" class="btn btn-outline-secondary">
+            View patients
+        </a>
+        <a asp-controller="Reports" asp-action="DownloadCsv" class="btn btn-primary">
+            Export daily report
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100 position-relative">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Total patients</div>
+                <div class="h3 fw-bold">@Model.TotalPatients</div>
+                <div class="small text-muted">With at least one session in the dataset.</div>
+                <a asp-controller="Patients" asp-action="Index" class="stretched-link"></a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Sessions analysed</div>
+                <div class="h3 fw-bold">@Model.TotalSessions</div>
+                <div class="small text-muted">CSV files loaded from Sensore mats.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Avg peak pressure</div>
+                <div class="h3 fw-bold">@Model.AveragePeakPressure</div>
+                <div class="small text-muted">Across all analysed sessions.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Avg contact area</div>
+                <div class="h3 fw-bold">@Model.AverageContactArea.ToString("0.0")%</div>
+                <div class="small text-muted">Percentage of active pressure pixels.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<div class="row g-4 mt-1 mb-4">
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Peak pressure by session</h5>
+                <div class="chart-container">
+                    <canvas id="peakPressureChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Contact area by session</h5>
+                <div class="chart-container">
+                    <canvas id="contactAreaChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Risk distribution</h5>
+                <div class="chart-container">
+                    <canvas id="riskPieChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Simulated Seating Pressure Heatmap</h5>
+                <div id="heatmapContainer" class="rounded-4" style="height: 400px; background-color: #f8f9fa;">
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="card-title mb-0">Recent sessions</h5>
+            <span class="small text-muted">Showing up to 10 latest CSV files.</span>
+        </div>
+
+        @if (!Model.RecentSessions.Any())
+        {
+            <p class="text-muted mb-0">
+                No session data available. Please ensure sensor data has been synchronized.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>File</th>
+                            <th>Frames</th>
+                            <th>Peak</th>
+                            <th>Contact area</th>
+                            <th>High-pressure frames</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionsTableBody">
+                    @foreach (var s in Model.RecentSessions)
+                    {
+                        <tr>
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary">
+                                    @s.PatientId
+                                </span>
+                            </td>
+                            <td>@s.Date.ToString("yyyy-MM-dd")</td>
+                            <td class="small text-muted">@s.FileName</td>
+                            <td>@s.TotalFrames</td>
+                            <td>
+                                <span class="fw-semibold">@s.PeakPressure</span>
+                            </td>
+                            <td>@s.ContactAreaPercent.ToString("0.0")%</td>
+                            <td>@s.HighPressureFrames</td>
+                            <td class="text-end">
+                                <a asp-controller="Patients"
+                                   asp-action="Details"
+                                   asp-route-id="@s.PatientId"
+                                   class="btn btn-sm btn-outline-primary">
+                                    View patient
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <div class="mt-3 text-center border-top pt-3" id="viewAllContainer">
+            <button type="button" id="btnLoadAllSessions" class="btn btn-outline-primary">
+                View all sessions
+            </button>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+@section Scripts {
+    <!-- Heatmap.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/heatmap.js@2.0.2/heatmap.min.js"></script>
+
+    <!-- Chart.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Dashboard data passed safely to JavaScript -->
+    <script>
+        window.dashboardData = @Html.Raw(JsonSerializer.Serialize(
+            Model.RecentSessions.Select(s => new {
+                PatientId = s.PatientId,
+                DateString = s.Date.ToString("MM-dd"),
+                PeakPressure = s.PeakPressure,
+                ContactAreaPercent = s.ContactAreaPercent
+            })
+        ));
+    </script>
+    
+    <!-- External dashboard JavaScript -->
+    <script src="~/js/dashboard.js"></script>
+
+    <script>
+        document.getElementById('btnLoadAllSessions').addEventListener('click', function() {
+            const btn = this;
+            const container = document.getElementById('viewAllContainer');
+            
+            btn.disabled = true;
+            btn.textContent = 'Loading...';
+
+            fetch('/Reports/GetAllSessionsData')
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.getElementById('sessionsTableBody');
+                    tbody.innerHTML = ''; // Clear existing rows
+
+                    data.forEach(session => {
+                        const row = `
+                            <tr>
+                                <td><span class="badge bg-primary-subtle text-primary">${session.patientId}</span></td>
+                                <td>${session.date}</td>
+                                <td class="small text-muted">${session.fileName}</td>
+                                <td>${session.totalFrames}</td>
+                                <td><span class="fw-semibold">${session.peakPressure}</span></td>
+                                <td>${session.contactAreaPercent}%</td>
+                                <td>${session.highPressureFrames}</td>
+                                <td class="text-end">
+                                    <a href="/Patients/Details/${session.patientId}" class="btn btn-sm btn-outline-primary">View patient</a>
+                                </td>
+                            </tr>
+                        `;
+                        tbody.insertAdjacentHTML('beforeend', row);
+                    });
+
+                    container.style.display = 'none'; // Hide the button after loading
+                })
+                .catch(error => {
+                    console.error('Error loading sessions:', error);
+                    btn.textContent = 'Error loading data';
+                    btn.disabled = false;
+                });
+        });
+    </script>
+}

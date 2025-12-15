@@ -1,0 +1,168 @@
+@model Softie.Models.PatientSessionsViewModel
+
+@{
+    ViewData["Title"] = "Patient Timeline";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        &larr; Back to patients
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">@Model.DisplayName</h2>
+        <p class="text-muted mb-0">Patient ID: @Model.PatientId</p>
+    </div>
+    <div>
+        <a asp-action="Details" asp-route-id="@Model.PatientId" class="btn btn-outline-primary btn-sm">
+            Switch to List View
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Total Sessions</div>
+                <div class="h3 fw-bold">@Model.TotalSessions</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">Avg Peak Pressure</div>
+                <div class="h3 fw-bold">@Model.AveragePeakPressure.ToString("0")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">High Risk Frames</div>
+                <div class="h3 fw-bold">@Model.TotalHighPressureFrames</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="card-title mb-0">Pressure Timeline</h5>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-secondary" onclick="updateChart('1h')">1h</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="updateChart('6h')">6h</button>
+                <button type="button" class="btn btn-outline-secondary" onclick="updateChart('24h')">24h</button>
+                <button type="button" class="btn btn-outline-secondary active" onclick="updateChart('all')">All</button>
+            </div>
+        </div>
+        <div class="chart-container" style="height: 400px;">
+            <canvas id="timelineChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Recent Activity</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Peak Pressure</th>
+                        <th>Contact Area</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var session in Model.Sessions.Take(10))
+                    {
+                        <tr>
+                            <td>@session.Date.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>
+                                <span class="badge @(session.PeakPressure >= 100 ? "bg-danger" : "bg-primary")">
+                                    @session.PeakPressure
+                                </span>
+                            </td>
+                            <td>@session.ContactAreaPercent.ToString("0.0")%</td>
+                            <td>
+                                <a asp-action="Session" asp-route-id="@Model.PatientId" asp-route-file="@session.FileName" class="btn btn-sm btn-link">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        let timelineChart = null;
+        const patientId = '@Model.PatientId';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const ctx = document.getElementById('timelineChart');
+            if (ctx) {
+                const data = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Sessions.OrderBy(s => s.Date).Select(s => new {
+                    x = s.Date.ToString("yyyy-MM-dd HH:mm"),
+                    y = s.PeakPressure
+                })));
+                
+                const labels = data.map(d => d.x);
+                const values = data.map(d => d.y);
+
+                timelineChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Peak Pressure',
+                            data: values,
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+        });
+
+        function updateChart(window) {
+            // Update active button state
+            document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            fetch(`/Patients/GetTimelineData?id=${patientId}&window=${window}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (timelineChart) {
+                        timelineChart.data.labels = data.map(d => d.x);
+                        timelineChart.data.datasets[0].data = data.map(d => d.y);
+                        timelineChart.update();
+                    }
+                })
+                .catch(err => console.error('Error fetching timeline data:', err));
+        }
+    </script>
+}

@@ -1,0 +1,86 @@
+@model IEnumerable<Softie.Models.SensorSessionSummary>
+
+@{
+    ViewData["Title"] = "All Sessions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 no-print">
+    <div>
+        <h2 class="mb-1">All Sessions History</h2>
+        <p class="text-muted mb-0">Complete history of all sensor sessions.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+            Back
+        </a>
+        <button onclick="window.print()" class="btn btn-outline-primary">
+            Print / Save as PDF
+        </button>
+    </div>
+</div>
+
+<!-- Print Header (Visible only in print) -->
+<div class="d-none d-print-block mb-4">
+    <h1>Sensore Clinical Report - Full History</h1>
+    <p>Generated on @DateTime.Now.ToString("f")</p>
+    <hr />
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        No sessions found in the system.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Patient ID</th>
+                    <th>File Name</th>
+                    <th>Peak Pressure</th>
+                    <th>Avg Pressure</th>
+                    <th>Contact Area</th>
+                    <th>High Risk Frames</th>
+                    <th class="no-print">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Date.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@item.PatientId</td>
+                        <td class="small text-muted">@item.FileName</td>
+                        <td>
+                            @if (item.PeakPressure >= 100)
+                            {
+                                <span class="text-danger fw-bold">@item.PeakPressure</span>
+                            }
+                            else
+                            {
+                                @item.PeakPressure
+                            }
+                        </td>
+                        <td>@item.AveragePressure</td>
+                        <td>@item.ContactAreaPercent.ToString("0.0")%</td>
+                        <td>@item.HighPressureFrames</td>
+                        <td class="no-print">
+                            <a asp-controller="Patients" asp-action="Session" asp-route-id="@item.PatientId" asp-route-file="@item.FileName" class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4">
+        <h5>Summary</h5>
+        <p class="text-muted">Total records: @Model.Count()</p>
+    </div>
+}
